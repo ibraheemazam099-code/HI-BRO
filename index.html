@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AdWatch Pro - Professional</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #e60000;
+            --secondary: #2c3e50;
+            --bg: #f4f7f6;
+            --white: #ffffff;
+            --text-dark: #333;
+            --success: #2ecc71;
+            --warning: #f1c40f;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
+        
+        body { background-color: var(--bg); color: var(--text-dark); min-height: 100vh; display: flex; flex-direction: column; }
+
+        /* Header */
+        header {
+            background-color: var(--secondary);
+            color: white;
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .logo { font-size: 1.4rem; font-weight: bold; }
+        .user-info { font-size: 0.9rem; display: flex; align-items: center; gap: 10px; }
+        .btn-logout { background: none; border: 1px solid white; color: white; padding: 5px 10px; border-radius: 4px; cursor: pointer; }
+
+        /* Views */
+        .view { display: none; padding: 20px; max-width: 600px; margin: 0 auto; width: 100%; }
+        .active-view { display: block; animation: fadeIn 0.3s ease; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Cards */
+        .card { background: var(--white); padding: 20px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); margin-bottom: 20px; }
+        .balance-card { background: linear-gradient(135deg, var(--primary), #b30000); color: white; text-align: center; }
+        .amount { font-size: 2.5rem; font-weight: bold; margin: 10px 0; }
+
+        /* Forms */
+        input { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid #ddd; border-radius: 6px; font-size: 1rem; }
+        button { width: 100%; padding: 12px; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; transition: 0.2s; font-size: 1rem; }
+        
+        .btn-primary { background-color: var(--primary); color: white; }
+        .btn-secondary { background-color: var(--secondary); color: white; margin-top: 10px; }
+        .btn-outline { background: transparent; border: 2px solid var(--secondary); color: var(--secondary); margin-top: 10px; }
+        .btn-action { background-color: var(--success); color: white; }
+
+        /* Auth Screen */
+        .auth-container { max-width: 400px; margin: 50px auto; text-align: center; }
+        .toggle-auth { color: var(--primary); cursor: pointer; margin-top: 15px; display: block; }
+
+        /* Ad List */
+        .ad-item { display: flex; justify-content: space-between; align-items: center; padding: 15px; border-bottom: 1px solid #eee; }
+        .ad-btn { width: auto; padding: 8px 20px; background: var(--secondary); color: white; border-radius: 20px; }
+
+        /* Admin Table */
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.9rem; }
+        th, td { padding: 10px; text-align: left; border-bottom: 1px solid #eee; }
+        th { background-color: #f9f9f9; }
+        .status-pending { color: orange; font-weight: bold; }
+        .status-approved { color: green; font-weight: bold; }
+
+        /* Tabs */
+        .nav-tabs { display: flex; gap: 10px; margin-bottom: 20px; }
+        .tab-btn { background: #ddd; color: #555; flex: 1; }
+        .tab-btn.active-tab { background: var(--primary); color: white; }
+
+        /* Loading */
+        .loader { border: 4px solid #f3f3f3; border-top: 4px solid var(--primary); border-radius: 50%; width: 20px; height: 20px; animation: spin 1s linear infinite; display: inline-block; vertical-align: middle; margin-left: 10px;}
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* Modal */
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 1000; justify-content: center; align-items: center; }
+        .modal-content { background: white; padding: 25px; border-radius: 10px; width: 90%; max-width: 400px; text-align: center; }
+    </style>
+</head>
+<body>
+
+    <!-- HEADER -->
+    <header id="mainHeader" style="display:none;">
+        <div class="logo"><i class="fas fa-eye"></i> AdWatch</div>
+        <div class="user-info">
+            <span id="headerUserName">User</span>
+            <button class="btn-logout" onclick="logout()">Logout</button>
+        </div>
+    </header>
+
+    <!-- AUTH VIEW -->
+    <div id="authView" class="view active-view">
+        <div class="auth-container">
+            <h2 style="margin-bottom: 20px; color: var(--secondary);">Welcome Back</h2>
+            
+            <div id="loginForm">
+                <input type="email" id="loginEmail" placeholder="Email Address">
+                <input type="password" id="loginPass" placeholder="Password">
+                <button class="btn-primary" onclick="login()">Log In</button>
+                <span class="toggle-auth" onclick="toggleAuth('signup')">New here? Create Account</span>
+            </div>
+
+            <div id="signupForm" style="display:none;">
+                <input type="text" id="regName" placeholder="Full Name">
+                <input type="email" id="regEmail" placeholder="Email Address">
+                <input type="password" id="regPass" placeholder="Create Password">
+                <button class="btn-primary" onclick="register()">Sign Up</button>
+                <span class="toggle-auth" onclick="toggleAuth('login')">Already have an account? Log In</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- USER DASHBOARD -->
+    <div id="userDashboard" class="view">
+        <div class="card balance-card">
+            <div>Total Balance</div>
+            <div class="amount">Rs. <span id="userBalance">0</span></div>
+            <small>Paid via JazzCash (03324458399)</small>
+        </div>
+
+        <div class="nav-tabs">
+            <button class="tab-btn active-tab" onclick="switchTab('ads')">Ads</button>
+            <button class="tab-btn" onclick="switchTab('invest')">Invest</button>
+            <button class="tab-btn" onclick="switchTab('withdraw')">Withdraw</button>
+        </div>
+
+        <!-- Ads Tab -->
+        <div id="tab-ads" class="tab-content">
+            <div class="card">
+                <h3>Your Status</h3>
+                <p>Completed Today: <strong id="adsCount">0</strong> / 5</p>
+                <p>Reward: Rs. 50 per ad</p>
+            </div>
+            <div class="card" id="adListContainer">
+                <!-- Ads injected by JS -->
+            </div>
+        </div>
+
+        <!-- Invest Tab -->
+        <div id="tab-invest" class="tab-content" style="display:none;">
+            <div class="card">
+                <h3><i class="fas fa-wallet"></i> Make Investment</h3>
+                <p>Send money to <strong>JazzCash: 03324458399</strong></p>
+                <input type="number" id="investAmount" placeholder="Amount Sent (PKR)">
+                <input type="text" id="investId" placeholder="Transaction ID (TRX ID)">
+                <button class="btn-primary" onclick="submitInvestment()">Submit Payment</button>
+            </div>
+            <div class="card">
+                <h3>My Investments</h3>
+                <table id="myInvestTable">
+                    <thead><tr><th>Date</th><th>Amt</th><th>Status</th></tr></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Withdraw Tab -->
+        <div id="tab-withdraw" class="tab-content" style="display:none;">
+            <div class="card">
+                <h3>Request Payout</h3>
+                <p>Money will be sent to your JazzCash.</p>
+                <input type="number" id="withdrawAmount" placeholder="Amount (Min 100)">
+                <input type="text" id="withdrawNumber" placeholder="Your JazzCash Number">
+                <button class="btn-primary" onclick="requestWithdraw()">Confirm Request</button>
+            </div>
+             <div class="card">
+                <h3>History</h3>
+                <table id="myWithdrawTable">
+                    <thead><tr><th>Date</th><th>Amt</th><th>Status</th></tr></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ADMIN PANEL -->
+    <div id="adminPanel" class="view">
+        <div class="card">
+            <h2>Admin Dashboard</h2>
+            <p>Email: admin@adwatch.com</p>
+            <button class="btn-outline" onclick="logout()">Exit Admin</button>
+        </div>
+
+        <div class="card">
+            <h3>Pending Investments</h3>
+            <table id="adminInvestTable">
+                <thead><tr><th>User</th><th>Amt</th><th>ID</th><th>Action</th></tr></thead>
+                <tbody></tbody>
+            </table>
+        </div>
+
+        <div class="card">
+            <h3>Pending Withdrawals</h3>
+            <table id="adminWithdrawTable">
+                <thead><tr><th>User</th><th>Num</th><th>Amt</th><th>Action</th></tr></thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- MODAL -->
+    <div id="modal" class="modal">
+        <div class="modal-content">
+            <h3 id="modalTitle">Message</h3>
+            <div id="modalBody"></div>
+            <button class="btn-outline" onclick="closeModal()" style="margin-top:15px;">Close</button>
+        </div>
+    </div>
+
+    <script>
+        // --- CONFIGURATION ---
+        const ADMIN_EMAIL = "admin@adwatch.com";
+        const ADMIN_PASS = "secure123";
+        const JAZZCASH_NUM = "03324458399";
+        const AD_PRICE = 50;
+        const MAX_ADS = 5;
+
+        // --- DATA STORE ---
+        let db = JSON.parse(localStorage.getItem('adwatch_db')) || {
+            users: [],
+            investments: [],
+            withdrawals: []
+        };
+        let currentUser = null;
+
+        function saveDB() {
+            localStorage.setItem('adwatch_db', JSON.stringify(db));
+        }
+
+        // --- AUTH SYSTEM ---
+        function toggleAuth(type) {
+            document.getElementById('loginForm').style.display = type === 'login' ? 'block' : 'none';
+            document.getElementById('signupForm').style.display = type === 'signup' ? 'block' : 'none';
+        }
+
+        function register() {
+            const name = document.getElementById('regName').value;
+            const email = document.getElementById('regEmail').value;
+            const pass = document.getElementById('regPass').value;
+
+            if(!name || !email || !pass) return showModal("Error", "Please fill all fields.");
+            if(db.users.find(u => u.email === email)) return showModal("Error", "Email already registered.");
+
+            const newUser = {
+                id: Date.now(),
+                name, email, pass,
+                balance: 0,
+                adsToday: 0,
+                lastDate: new Date().toLocaleDateString()
+            };
+            db.users.push(newUser);
+            saveDB();
+            showModal("Success", "Account created! Please log in.");
+            toggleAuth('login');
+        }
+
+        function login() {
+            const email = document.getElementById('loginEmail').value;
+            const pass = document.getElementById('loginPass').value;
+
+            // Admin Login Check
+            if(email === ADMIN_EMAIL && pass === ADMIN_PASS) {
+                currentUser = { role: 'admin' };
+                showView('adminPanel');
+                renderAdmin();
+                return;
+            }
+
+            const user = db.users.find(u => u.email === email && u.pass === pass);
+            if(user) {
+                currentUser = user;
+                // Reset daily ads if date changed
+                if(user.lastDate !== new Date().toLocaleDateString()) {
+                    user.adsToday = 0;
+                    user.lastDate = new Date().toLocaleDateString();
+                    saveDB();
+                }
+                showView('userDashboard');
+                loadUserData();
+            } else {
+                showModal("Error", "Invalid Email or Password");
+            }
+        }
+
+        function logout() {
+            currentUser = null;
+            document.getElementById('mainHeader').style.display = 'none';
+            showView('authView');
+            // Clear inputs
+            document.querySelectorAll('input').forEach(i => i.value = '');
+        }
+
+        // --- UI LOGIC ---
+        function showView(viewId) {
+            document.querySelectorAll('.view').forEach(v => v.classList.remove('active-view'));
+            document.getElementById(viewId).classList.add('active-view');
+            
+            if(viewId !== 'authView') {
+                document.getElementById('mainHeader').style.display = 'flex';
+                document.getElementById('headerUserName').innerText = currentUser.role === 'admin' ? 'Admin' : currentUser.name;
+            }
+        }
+
+        function switchTab(tab) {
+            document.querySelectorAll('.tab-content').forEach(t => t.style.display = 'none');
+            document.getElementById(`tab-${tab}`).style.display = 'block';
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active-tab'));
+            event.target.classList.add('active-tab');
+        }
+
+        function showModal(title, msg) {
+            document.getElementById('modalTitle').innerText = title;
+            document.getElementById('modalBody').innerHTML = `<p>${msg}</p>`;
+            document.getElementById('modal').style.display = 'flex';
+        }
+        function closeModal() { document.getElementById('modal').style.display = 'none'; }
+
+        // --- USER FEATURES ---
+        function loadUserData() {
+            // Refresh user data from DB
+            const freshUser = db.users.find(u => u.id === currentUser.id);
+            if(freshUser) Object.assign(currentUser, freshUser);
+
+            document.getElementById('userBalance').innerText = currentUser.balance;
+            document.getElementById('adsCount').innerText = currentUser.adsToday;
+            renderAds();
+            renderUserTables();
+        }
+
+        function renderAds() {
+            const container = document.getElementById('adListContainer');
+            container.innerHTML = '';
+            const titles = ["PakWheels Premium", "FoodPanda Deal", "Careem Reward", "Daraz Sale", "Jazz Cash Bonus"];
+            
+            for(let i=0; i<5; i++) {
+                const div = document.createElement('div');
+                div.className = 'ad-item';
+                div.innerHTML = `
+                    <div>
+                        <strong>${titles[i]}</strong><br>
+                        <small>Click to earn Rs. ${AD_PRICE}</small>
+                    </div>
+                    <button class="ad-btn" onclick="watchAd(${i})">Watch</button>
+                `;
+                container.appendChild(div);
+            }
+        }
+
+        function watchAd(index) {
+            if(currentUser.adsToday >= MAX_ADS) {
+                showModal("Limit Reached", "You can only watch 5 ads per day.");
+                return;
+            }
+
+            // Simulate loading
+            const btn = event.target;
+            const originalText = btn.innerText;
+            btn.innerHTML = '<span class="loader"></span>';
+            
+            setTimeout(() => {
+                currentUser.adsToday++;
+                currentUser.balance += AD_PRICE;
+                
+                // Update DB
+                const dbUser = db.users.find(u => u.id === currentUser.id);
+                Object.assign(dbUser, currentUser);
+                saveDB();
+                
+                loadUserData();
+                btn.innerText = originalText;
+                alert(`Success! Rs. ${AD_PRICE} added.`);
+            }, 1000);
+        }
+
+        function submitInvestment() {
+            const amount = parseInt(document.getElementById('investAmount').value);
+            const trxId = document.getElementById('investId').value;
+            
+            if(!amount || !trxId) return showModal("Error", "Fill Amount and TRX ID");
+
+            const inv = {
+                id: Date.now(),
+                userId: currentUser.id,
+                userName: currentUser.name,
+                amount, trxId,
+                status: 'pending',
+                date: new Date().toLocaleString()
+            };
+            db.investments.push(inv);
+            saveDB();
+            showModal("Submitted", "Your investment proof has been sent to Admin.");
+            document.getElementById('investAmount').value = '';
+            document.getElementById('investId').value = '';
+            renderUserTables();
+        }
+
+        function requestWithdraw() {
+            const amount = parseInt(document.getElementById('withdrawAmount').value);
+            const number = document.getElementById('withdrawNumber').value;
+            
+            if(amount > currentUser.balance) return showModal("Error", "Insufficient Balance");
+            if(amount < 100) return showModal("Error", "Minimum withdrawal is Rs. 100");
+
+            const wit = {
+                id: Date.now(),
+                userId: currentUser.id,
+                userName: currentUser.name,
+                number, amount,
+                status: 'pending',
+                date: new Date().toLocaleString()
+            };
+            db.withdrawals.push(wit);
+            saveDB();
+            showModal("Requested", "Withdrawal request sent. Wait for Admin approval.");
+            renderUserTables();
+        }
+
+        function renderUserTables() {
+            // Investments
+            const invTbody = document.querySelector('#myInvestTable tbody');
+            invTbody.innerHTML = '';
+            const myInv = db.investments.filter(i => i.userId === currentUser.id).reverse();
+            myInv.forEach(i => {
+                invTbody.innerHTML += `<tr><td>${i.date.split(',')[0]}</td><td>${i.amount}</td><td class="${i.status==='paid'?'status-approved':'status-pending'}">${i.status}</td></tr>`;
+            });
+
+            // Withdrawals
+            const witTbody = document.querySelector('#myWithdrawTable tbody');
+            witTbody.innerHTML = '';
+            const myWit = db.withdrawals.filter(w => w.userId === currentUser.id).reverse();
+            myWit.forEach(w => {
+                witTbody.innerHTML += `<tr><td>${w.date.split(',')[0]}</td><td>${w.amount}</td><td class="${w.status==='approved'?'status-approved':'status-pending'}">${w.status}</td></tr>`;
+            });
+        }
+
+        // --- ADMIN FEATURES ---
+        function renderAdmin() {
+            // Investments
+            const invTbody = document.querySelector('#adminInvestTable tbody');
+            invTbody.innerHTML = '';
+            db.investments.filter(i => i.status === 'pending').forEach((inv, idx) => {
+                invTbody.innerHTML += `
+                    <tr>
+                        <td>${inv.userName}<br><small>${inv.trxId}</small></td>
+                        <td>${inv.amount}</td>
+                        <td><button onclick="approveInvest(${db.investments.indexOf(inv)})" style="background:green;color:white;padding:5px;border:none;">Approve</button></td>
+                    </tr>
+                `;
+            });
+
+            // Withdrawals
+            const witTbody = document.querySelector('#adminWithdrawTable tbody');
+            witTbody.innerHTML = '';
+            db.withdrawals.filter(w => w.status === 'pending').forEach(wit => {
+                witTbody.innerHTML += `
+                    <tr>
+                        <td>${wit.userName}<br><small>${wit.number}</small></td>
+                        <td>${wit.amount}</td>
+                        <td><button onclick="approveWithdraw(${db.withdrawals.indexOf(wit)})" style="background:red;color:white;padding:5px;border:none;">Pay</button></td>
+                    </tr>
+                `;
+            });
+        }
+
+        function approveInvest(index) {
+            const inv = db.investments[index];
+            inv.status = 'paid';
+            
+            // Add balance to user
+            const user = db.users.find(u => u.id === inv.userId);
+            if(user) user.balance += inv.amount;
+            
+            saveDB();
+            renderAdmin();
+            alert(`Approved! User ${user.name} balance updated.`);
+        }
+
+        function approveWithdraw(index) {
+            db.withdrawals[index].status = 'approved';
+            saveDB();
+            renderAdmin();
+            alert("Marked as Paid.");
+        }
+
+    </script>
+</body>
+</html>
